@@ -3,10 +3,12 @@ package com.example.induztek.viewmodels
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.induztek.repository.AuthRepository
+import com.example.induztek.repository.LoginResult
 import com.example.induztek.repository.data.AppDatabase
 import com.example.induztek.repository.models.User
+import com.example.induztek.repository.remote.RetrofitClient
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,7 +28,10 @@ data class LoginUiState(
 
 class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val userDao = AppDatabase.getDatabase(application).userDao()
+    private val auth = AuthRepository(
+        api = RetrofitClient.api,
+        userDao = AppDatabase.getDatabase(application).userDao()
+    )
 
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
@@ -47,13 +52,16 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
-            delay(600) // pequeña pausa para mostrar el indicador de carga
-            val user = withContext(Dispatchers.IO) {
-                userDao.login(state.usuario.trim(), state.password)
+            val resultado = withContext(Dispatchers.IO) {
+                auth.login(state.usuario.trim(), state.password)
             }
             _uiState.update {
-                if (user != null) it.copy(isLoading = false, loggedUser = user, password = "")
-                else it.copy(isLoading = false, error = "Credenciales inválidas")
+                when (resultado) {
+                    is LoginResult.Ok ->
+                        it.copy(isLoading = false, loggedUser = resultado.user, password = "")
+                    LoginResult.Invalido ->
+                        it.copy(isLoading = false, error = "Credenciales inválidas")
+                }
             }
         }
     }
