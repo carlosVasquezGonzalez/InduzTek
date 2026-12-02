@@ -90,4 +90,16 @@ interface ApiService {
 
     @DELETE("api/equipos-prueba/{id}")
     suspend fun eliminarEquipo(@Path("id") id: Int): Response<Unit>
+    // USUARIOS
+    @GET("api/users")
+    suspend fun getUsers(): Response<List<UserDto>>
+
+    @POST("api/users")
+    suspend fun crearUser(@Body item: UserRequestDto): Response<UserDto>
+
+    @PUT("api/users/{id}")
+    suspend fun actualizarUser(@Path("id") id: Int, @Body item: UserRequestDto): Response<UserDto>
+
+    @DELETE("api/users/{id}")
+    suspend fun eliminarUser(@Path("id") id: Int): Response<Unit>
 }
