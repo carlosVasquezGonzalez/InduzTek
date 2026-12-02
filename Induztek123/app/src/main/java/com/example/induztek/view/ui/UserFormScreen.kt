@@ -28,8 +28,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.induztek.view.utils.AnimacionEntradaFormulario
-import com.example.induztek.view.utils.CameraCapture
-import com.example.induztek.view.utils.PhotoBox
 import com.example.induztek.view.utils.SelectorDesplegable
 import com.example.induztek.viewmodels.TipoUsuarioViewModel
 import com.example.induztek.viewmodels.UserViewModel
@@ -46,9 +44,8 @@ fun UserFormScreen(
     var nombre by rememberSaveable { mutableStateOf("") }
     var usuario by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
-    var imageUri by rememberSaveable { mutableStateOf<String?>(null) }
+    var imageUri by rememberSaveable { mutableStateOf<String?>(null) } // se conserva, ya no se edita
     var error by rememberSaveable { mutableStateOf<String?>(null) }
-    var showCamera by rememberSaveable { mutableStateOf(false) }
     var loaded by rememberSaveable { mutableStateOf(false) }
     var visible by rememberSaveable { mutableStateOf(false) }
     val dbMessage by viewModel.message.collectAsStateWithLifecycle()
@@ -69,18 +66,6 @@ fun UserFormScreen(
         visible = true
     }
 
-    if (showCamera) {
-        CameraCapture(
-            carpeta = "usuarios",
-            onImageCaptured = { uri ->
-                imageUri = uri.toString()
-                showCamera = false
-            },
-            onClose = { showCamera = false }
-        )
-        return
-    }
-
     // ANIMACIÓN 1 (view/utils/Animations.kt): fade + deslizamiento vertical
     AnimacionEntradaFormulario(visible = visible) {
         Column(
@@ -95,8 +80,6 @@ fun UserFormScreen(
                 if (userId > 0) "Editar Usuario" else "Nuevo Usuario",
                 style = MaterialTheme.typography.headlineMedium
             )
-
-            PhotoBox(imageUri = imageUri, circle = true, onTakePhoto = { showCamera = true })
 
             OutlinedTextField(
                 value = nombre, onValueChange = { nombre = it },

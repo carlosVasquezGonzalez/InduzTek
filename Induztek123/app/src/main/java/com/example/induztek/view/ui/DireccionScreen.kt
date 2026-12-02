@@ -33,20 +33,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.induztek.repository.models.Cliente
 import com.example.induztek.repository.models.DireccionConCliente
 import com.example.induztek.view.utils.SelectorDesplegable
-import com.example.induztek.viewmodels.CatalogoViewModel
+import com.example.induztek.viewmodels.ClienteViewModel
 import com.example.induztek.viewmodels.DireccionViewModel
 
 /** CRUD de direcciones (FK a Cliente) en una sola pantalla. */
 @Composable
 fun DireccionScreen(
     viewModel: DireccionViewModel,
-    clienteViewModel: CatalogoViewModel<Cliente>
+    clienteViewModel: ClienteViewModel
 ) {
     val direcciones by viewModel.direcciones.collectAsStateWithLifecycle()
-    val clientes by clienteViewModel.items.collectAsStateWithLifecycle()
+    val clientes by clienteViewModel.clientes.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     var editId by rememberSaveable { mutableIntStateOf(0) }
     var clienteId by rememberSaveable { mutableIntStateOf(0) }

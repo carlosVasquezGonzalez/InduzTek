@@ -35,36 +35,49 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
-import com.example.induztek.repository.models.Cliente
-import com.example.induztek.repository.models.TipoEquipo
-import com.example.induztek.repository.models.TipoPrueba
 import com.example.induztek.view.utils.AnimacionEntradaFormulario
 import com.example.induztek.view.utils.CameraCapture
 import com.example.induztek.view.utils.PhotoBox
 import com.example.induztek.view.utils.SelectorDesplegable
-import com.example.induztek.viewmodels.CatalogoViewModel
+import com.example.induztek.viewmodels.ClienteViewModel
+import com.example.induztek.viewmodels.TipoEquipoViewModel
+import com.example.induztek.viewmodels.TipoPruebaViewModel
 import com.example.induztek.viewmodels.VisitaViewModel
 
+/**
+ * Formulario de visita.
+ * visitaId = 0 -> visita nueva; visitaId > 0 -> edita esa visita ya guardada.
+ */
 @Composable
 fun NuevaVisitaScreen(
     viewModel: VisitaViewModel,
-    clienteViewModel: CatalogoViewModel<Cliente>,
-    tipoEquipoViewModel: CatalogoViewModel<TipoEquipo>,
-    tipoPruebaViewModel: CatalogoViewModel<TipoPrueba>,
+    clienteViewModel: ClienteViewModel,
+    tipoEquipoViewModel: TipoEquipoViewModel,
+    tipoPruebaViewModel: TipoPruebaViewModel,
     tecnicoId: Int,
-    onGuardada: () -> Unit
+    onGuardada: () -> Unit,
+    visitaId: Int = 0
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
-    val clientes by clienteViewModel.items.collectAsStateWithLifecycle()
+    val clientes by clienteViewModel.clientes.collectAsStateWithLifecycle()
     val direcciones by viewModel.direccionesDelCliente.collectAsStateWithLifecycle()
-    val tiposEquipo by tipoEquipoViewModel.items.collectAsStateWithLifecycle()
-    val tiposPrueba by tipoPruebaViewModel.items.collectAsStateWithLifecycle()
+    val tiposEquipo by tipoEquipoViewModel.tipos.collectAsStateWithLifecycle()
+    val tiposPrueba by tipoPruebaViewModel.tipos.collectAsStateWithLifecycle()
     var showCamera by rememberSaveable { mutableStateOf(false) }
     var visible by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { visible = true }
 
-    // Visita guardada en Room: se limpia el formulario y se va al historial
+    // Si viene un id se carga para editar; si no, y quedó una edición a medias, se limpia
+    LaunchedEffect(visitaId) {
+        if (visitaId > 0) {
+            if (estado.editandoId != visitaId) viewModel.cargarParaEditar(visitaId)
+        } else if (estado.editandoId != 0) {
+            viewModel.limpiarFormulario()
+        }
+    }
+
+    // Visita guardada en Room: se limpia el formulario y se vuelve
     LaunchedEffect(estado.guardada) {
         if (estado.guardada) {
             viewModel.limpiarFormulario()
@@ -84,6 +97,8 @@ fun NuevaVisitaScreen(
         return
     }
 
+    val editandoEquipo = estado.indiceEditando >= 0
+
     // ANIMACIÓN 1 (view/utils/Animations.kt): fade + deslizamiento vertical
     AnimacionEntradaFormulario(visible = visible) {
         Column(
@@ -94,7 +109,7 @@ fun NuevaVisitaScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                "Registrar Nueva Visita",
+                if (estado.editandoId > 0) "Editar Visita" else "Registrar Nueva Visita",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -127,7 +142,7 @@ fun NuevaVisitaScreen(
             HorizontalDivider()
 
             Text(
-                "Datos del Equipo",
+                if (editandoEquipo) "Editando equipo" else "Datos del Equipo",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -176,7 +191,8 @@ fun NuevaVisitaScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            // Foto del equipo (CameraX)
+            // Foto del equipo (CameraX): la única cámara que queda en la app.
+            // Al editar un equipo aparece su foto actual; solo cambia si sacas otra.
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -193,7 +209,14 @@ fun NuevaVisitaScreen(
             OutlinedButton(
                 onClick = { viewModel.agregarEquipo() },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Agregar equipo") }
+            ) { Text(if (editandoEquipo) "Actualizar equipo" else "Agregar equipo") }
+
+            if (editandoEquipo) {
+                TextButton(
+                    onClick = { viewModel.cancelarEdicionEquipo() },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Cancelar edición del equipo") }
+            }
 
             HorizontalDivider()
 
@@ -233,7 +256,10 @@ fun NuevaVisitaScreen(
                                 Text("Obs: ${equipo.observaciones}")
                             }
                         }
-                        TextButton(onClick = { viewModel.quitarEquipo(indice) }) { Text("Quitar") }
+                        Column(horizontalAlignment = Alignment.End) {
+                            TextButton(onClick = { viewModel.editarEquipo(indice) }) { Text("Editar") }
+                            TextButton(onClick = { viewModel.quitarEquipo(indice) }) { Text("Quitar") }
+                        }
                     }
                 }
             }
@@ -243,7 +269,7 @@ fun NuevaVisitaScreen(
             Button(
                 onClick = { viewModel.guardarVisita(tecnicoId) },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Guardar Visita") }
+            ) { Text(if (estado.editandoId > 0) "Guardar cambios" else "Guardar Visita") }
         }
     }
 }

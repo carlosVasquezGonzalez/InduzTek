@@ -4,8 +4,10 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-/** Visita técnica: un técnico visita una dirección de un cliente y prueba varios equipos. */
 @Entity(
     tableName = "visitas",
     foreignKeys = [
@@ -17,13 +19,23 @@ import androidx.room.PrimaryKey
 )
 data class Visita(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
+    // Texto legible (lo completa el DAO al guardar)
+    val clienteNombre: String = "",
+    val direccionTexto: String = "",
+    val tecnicoNombre: String = "",
+    val fechaTexto: String = "",
+    // Claves foráneas
     val clienteId: Int,
     val direccionId: Int,
     val tecnicoId: Int,
     val fecha: Long = System.currentTimeMillis()
-)
+) {
+    companion object {
+        fun formatearFecha(millis: Long): String =
+            SimpleDateFormat("dd/MM/yyyy HH:mm", Locale("es", "CL")).format(Date(millis))
+    }
+}
 
-/** Equipo probado durante una visita (con foto opcional tomada con CameraX). */
 @Entity(
     tableName = "equipos_prueba",
     foreignKeys = [
@@ -36,12 +48,16 @@ data class Visita(
 data class EquipoPrueba(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val visitaId: Int,
-    val tipoEquipoId: Int,
-    val tipoPruebaId: Int,
+    // Texto legible
     val codigoEquipo: String,
+    val tipoEquipoNombre: String,
+    val tipoPruebaNombre: String,
     val resultado: String,
     val observaciones: String = "",
-    val imageUri: String? = null // Foto del equipo tomada con CameraX
+    val imageUri: String? = null, // ruta del archivo de la foto en el teléfono (como antes)
+    // Claves foráneas
+    val tipoEquipoId: Int,
+    val tipoPruebaId: Int
 )
 
 /** Resultados de JOIN para el historial. */

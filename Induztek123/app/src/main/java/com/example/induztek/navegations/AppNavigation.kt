@@ -1,4 +1,5 @@
 package com.example.induztek.navegations
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -17,7 +18,6 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -49,13 +49,14 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.induztek.repository.models.TipoUsuario
-import com.example.induztek.view.ui.CameraScreen
-import com.example.induztek.view.ui.CatalogoScreen
+import com.example.induztek.view.ui.ClienteScreen
 import com.example.induztek.view.ui.DireccionScreen
 import com.example.induztek.view.ui.HistorialScreen
 import com.example.induztek.view.ui.HomeScreen
 import com.example.induztek.view.ui.LoginScreen
 import com.example.induztek.view.ui.NuevaVisitaScreen
+import com.example.induztek.view.ui.TipoEquipoScreen
+import com.example.induztek.view.ui.TipoPruebaScreen
 import com.example.induztek.view.ui.TipoUsuarioScreen
 import com.example.induztek.view.ui.UserFormScreen
 import com.example.induztek.view.ui.UserListScreen
@@ -73,6 +74,7 @@ import com.example.induztek.viewmodels.UserViewModel
 import com.example.induztek.viewmodels.VisitaViewModel
 import kotlinx.coroutines.launch
 
+/** Rutas de navegación */
 object Routes {
     const val LOGIN = "login"
     const val HOME = "home"
@@ -85,16 +87,22 @@ object Routes {
     const val USERS = "users"
     const val USER_FORM = "user_form?id={id}"
     const val TIPOS_USUARIO = "tipos_usuario"
-    const val CAMERA = "camera"
+    const val EDITAR_VISITA = "editar_visita?id={id}"
+
     fun userForm(id: Int = 0) = "user_form?id=$id"
+    fun editarVisita(id: Int) = "editar_visita?id=$id"
 }
+
 data class MenuItem(val route: String, val label: String, val icon: ImageVector)
+
+/** Opciones del menú lateral para el técnico. */
 val menuTecnico = listOf(
     MenuItem(Routes.HOME, "Inicio", Icons.Default.Home),
     MenuItem(Routes.NUEVA_VISITA, "Ingresar servicio", Icons.Default.AddCircle),
-    MenuItem(Routes.HISTORIAL, "Ver historial", Icons.Default.History),
-    MenuItem(Routes.CAMERA, "Cámara", Icons.Default.PhotoCamera)
+    MenuItem(Routes.HISTORIAL, "Ver historial", Icons.Default.History)
 )
+
+/** Opciones del menú lateral para el gerente (todo lo del técnico + administración). */
 val menuGerente = listOf(
     MenuItem(Routes.HOME, "Inicio", Icons.Default.Home),
     MenuItem(Routes.NUEVA_VISITA, "Ingresar servicio", Icons.Default.AddCircle),
@@ -104,12 +112,13 @@ val menuGerente = listOf(
     MenuItem(Routes.TIPOS_EQUIPO, "Tipos de equipo", Icons.Default.Build),
     MenuItem(Routes.TIPOS_PRUEBA, "Tipos de prueba", Icons.Default.Science),
     MenuItem(Routes.USERS, "Usuarios", Icons.Default.People),
-    MenuItem(Routes.TIPOS_USUARIO, "Tipos de usuario", Icons.Default.Badge),
-    MenuItem(Routes.CAMERA, "Cámara", Icons.Default.PhotoCamera)
+    MenuItem(Routes.TIPOS_USUARIO, "Tipos de usuario", Icons.Default.Badge)
 )
+
 private fun titleFor(route: String?): String = when (route) {
     Routes.HOME -> "Inicio"
     Routes.NUEVA_VISITA -> "Ingresar servicio"
+    Routes.EDITAR_VISITA -> "Editar visita"
     Routes.HISTORIAL -> "Historial"
     Routes.CLIENTES -> "Clientes"
     Routes.DIRECCIONES -> "Direcciones"
@@ -118,9 +127,9 @@ private fun titleFor(route: String?): String = when (route) {
     Routes.USERS -> "Usuarios"
     Routes.USER_FORM -> "Usuario"
     Routes.TIPOS_USUARIO -> "Tipos de usuario"
-    Routes.CAMERA -> "Cámara"
     else -> ""
 }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppNavigation(
@@ -139,22 +148,26 @@ fun AppNavigation(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val loginState by loginViewModel.uiState.collectAsStateWithLifecycle()
+
     val esGerente = loginState.loggedUser?.tipoUsuarioId == TipoUsuario.ID_GERENTE
     val menuItems = if (esGerente) menuGerente else menuTecnico
+
     val isLogin = currentRoute == null || currentRoute == Routes.LOGIN
     val isTopLevel = menuItems.any { it.route == currentRoute }
+
     fun navigateTopLevel(route: String) {
         navController.navigate(route) {
             popUpTo(Routes.HOME) { saveState = false }
             launchSingleTop = true
         }
     }
+
     ModalNavigationDrawer(
         drawerState = drawerState,
         gesturesEnabled = !isLogin,
         drawerContent = {
             ModalDrawerSheet {
-// El menú puede ser largo (gerente): se desplaza dentro del panel
+                // El menú puede ser largo (gerente): se desplaza dentro del panel
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Spacer(Modifier.height(16.dp))
                     Text(
@@ -242,6 +255,7 @@ fun AppNavigation(
         }
     }
 }
+
 @Composable
 private fun AppNavHost(
     navController: NavHostController,
@@ -261,7 +275,8 @@ private fun AppNavHost(
     onNavigateTopLevel: (String) -> Unit
 ) {
     val idArg = listOf(navArgument("id") { type = NavType.IntType; defaultValue = 0 })
-// ANIMACIÓN 3 (view/utils/Animations.kt): deslizamiento horizontal entre pantallas
+
+    // ANIMACIÓN 3 (view/utils/Animations.kt): deslizamiento horizontal entre pantallas
     NavHost(
         navController = navController,
         startDestination = Routes.LOGIN,
@@ -291,24 +306,37 @@ private fun AppNavHost(
                 onGuardada = { onNavigateTopLevel(Routes.HISTORIAL) }
             )
         }
+        // Editar una visita ya guardada (reutiliza el mismo formulario)
+        composable(Routes.EDITAR_VISITA, arguments = idArg) { entry ->
+            NuevaVisitaScreen(
+                viewModel = visitaViewModel,
+                clienteViewModel = clienteViewModel,
+                tipoEquipoViewModel = tipoEquipoViewModel,
+                tipoPruebaViewModel = tipoPruebaViewModel,
+                tecnicoId = currentUserId ?: 0,
+                onGuardada = { navController.popBackStack() },
+                visitaId = entry.arguments?.getInt("id") ?: 0
+            )
+        }
         composable(Routes.HISTORIAL) {
             HistorialScreen(
                 viewModel = visitaViewModel,
                 tecnicoId = if (esGerente) null else currentUserId,
-                puedeEliminar = esGerente
+                puedeEliminar = esGerente,
+                onEditar = { id -> navController.navigate(Routes.editarVisita(id)) }
             )
         }
         composable(Routes.CLIENTES) {
-            CatalogoScreen(etiqueta = "cliente", viewModel = clienteViewModel)
+            ClienteScreen(clienteViewModel)
         }
         composable(Routes.DIRECCIONES) {
             DireccionScreen(viewModel = direccionViewModel, clienteViewModel = clienteViewModel)
         }
         composable(Routes.TIPOS_EQUIPO) {
-            CatalogoScreen(etiqueta = "tipo de equipo", viewModel = tipoEquipoViewModel)
+            TipoEquipoScreen(tipoEquipoViewModel)
         }
         composable(Routes.TIPOS_PRUEBA) {
-            CatalogoScreen(etiqueta = "tipo de prueba", viewModel = tipoPruebaViewModel)
+            TipoPruebaScreen(tipoPruebaViewModel)
         }
         composable(Routes.USERS) {
             UserListScreen(
@@ -329,9 +357,6 @@ private fun AppNavHost(
         }
         composable(Routes.TIPOS_USUARIO) {
             TipoUsuarioScreen(tipoUsuarioViewModel)
-        }
-        composable(Routes.CAMERA) {
-            CameraScreen()
         }
     }
 }

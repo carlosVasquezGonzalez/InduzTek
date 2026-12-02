@@ -33,44 +33,36 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.induztek.repository.models.ItemCatalogo
-import com.example.induztek.viewmodels.CatalogoViewModel
+import com.example.induztek.repository.models.TipoEquipo
+import com.example.induztek.viewmodels.TipoEquipoViewModel
 
-/**
- * CRUD de un catálogo simple (Clientes, Tipos de equipo, Tipos de prueba)
- * en una sola pantalla: formulario arriba, lista abajo.
- */
+/** CRUD de tipos de equipo en una sola pantalla (formulario arriba, lista abajo). */
 @Composable
-fun <T : ItemCatalogo> CatalogoScreen(
-    etiqueta: String,
-    viewModel: CatalogoViewModel<T>
-) {
-    val lista by viewModel.items.collectAsStateWithLifecycle()
+fun TipoEquipoScreen(viewModel: TipoEquipoViewModel) {
+    val tipos by viewModel.tipos.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     var editId by rememberSaveable { mutableIntStateOf(0) }
     var nombre by rememberSaveable { mutableStateOf("") }
-    var toDelete by remember { mutableStateOf<T?>(null) }
+    var toDelete by remember { mutableStateOf<TipoEquipo?>(null) }
 
     DisposableEffect(Unit) { onDispose { viewModel.clearMessage() } }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
+        modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            if (editId > 0) "Editar $etiqueta" else "Nuevo $etiqueta",
+            if (editId > 0) "Editar tipo de equipo" else "Nuevo tipo de equipo",
             style = MaterialTheme.typography.titleLarge
         )
         OutlinedTextField(
             value = nombre,
             onValueChange = {
-                if (it.length <= CatalogoViewModel.MAX_LARGO) nombre = it
+                if (it.length <= TipoEquipo.MAX_LARGO) nombre = it
                 viewModel.clearMessage()
             },
-            label = { Text(etiqueta.replaceFirstChar { c -> c.uppercase() }) },
-            supportingText = { Text("${nombre.length}/${CatalogoViewModel.MAX_LARGO}") },
+            label = { Text("Tipo de equipo") },
+            supportingText = { Text("${nombre.length}/${TipoEquipo.MAX_LARGO}") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -87,22 +79,18 @@ fun <T : ItemCatalogo> CatalogoScreen(
             }
         }
 
-        if (lista.isEmpty()) {
-            Text("Aún no hay registros")
-        }
-
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(lista, key = { it.id }) { item ->
+            items(tipos, key = { it.id }) { tipo ->
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(item.nombre, modifier = Modifier.weight(1f))
-                        IconButton(onClick = { editId = item.id; nombre = item.nombre }) {
+                        Text(tipo.nombre, modifier = Modifier.weight(1f))
+                        IconButton(onClick = { editId = tipo.id; nombre = tipo.nombre }) {
                             Icon(Icons.Default.Edit, contentDescription = "Editar")
                         }
-                        IconButton(onClick = { toDelete = item }) {
+                        IconButton(onClick = { toDelete = tipo }) {
                             Icon(Icons.Default.Delete, contentDescription = "Eliminar")
                         }
                     }
@@ -111,14 +99,14 @@ fun <T : ItemCatalogo> CatalogoScreen(
         }
     }
 
-    toDelete?.let { item ->
+    toDelete?.let { tipo ->
         AlertDialog(
             onDismissRequest = { toDelete = null },
-            title = { Text("Eliminar") },
-            text = { Text("¿Eliminar \"${item.nombre}\"?") },
+            title = { Text("Eliminar tipo de equipo") },
+            text = { Text("¿Eliminar \"${tipo.nombre}\"?") },
             confirmButton = {
                 TextButton(onClick = {
-                    viewModel.delete(item)
+                    viewModel.delete(tipo)
                     toDelete = null
                 }) { Text("Eliminar") }
             },

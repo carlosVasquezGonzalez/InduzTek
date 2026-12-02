@@ -13,3 +13,18 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Archivos locales y sensibles
+.idea/
+.kotlin/
+.gradle/
+**/build/
+local.properties
+*.jks
+*.keystore
+*.pem
+*.key
+.env
+.env.*
+!.env.example
+.DS_Store

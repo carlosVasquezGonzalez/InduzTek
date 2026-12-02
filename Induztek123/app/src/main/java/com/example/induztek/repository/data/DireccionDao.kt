@@ -14,8 +14,8 @@ import kotlinx.coroutines.flow.Flow
 interface DireccionDao {
     @Query(
         "SELECT d.id AS id, d.clienteId AS clienteId, c.nombre AS clienteNombre, d.texto AS texto " +
-                "FROM direcciones d INNER JOIN clientes c ON c.id = d.clienteId " +
-                "ORDER BY c.nombre ASC, d.texto ASC"
+            "FROM direcciones d INNER JOIN clientes c ON c.id = d.clienteId " +
+            "ORDER BY c.nombre ASC, d.texto ASC"
     )
     fun getAll(): Flow<List<DireccionConCliente>>
 

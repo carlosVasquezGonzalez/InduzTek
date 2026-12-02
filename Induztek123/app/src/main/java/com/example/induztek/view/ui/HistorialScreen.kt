@@ -1,5 +1,9 @@
 package com.example.induztek.view.ui
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,14 +21,17 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,13 +66,15 @@ import java.util.Locale
 fun HistorialScreen(
     viewModel: VisitaViewModel,
     tecnicoId: Int?,
-    puedeEliminar: Boolean
+    puedeEliminar: Boolean,
+    onEditar: (Int) -> Unit
 ) {
     val flujo = remember(tecnicoId) { viewModel.historial(tecnicoId) }
     val visitas by flujo.collectAsStateWithLifecycle()
     var expandidaId by rememberSaveable { mutableIntStateOf(0) }
     var toDelete by remember { mutableStateOf<VisitaResumen?>(null) }
     val formato = remember { SimpleDateFormat("dd/MM/yyyy HH:mm", Locale("es", "CL")) }
+    val context = LocalContext.current
 
     Box(modifier = Modifier.fillMaxSize()) {
         if (visitas.isEmpty()) {
@@ -95,6 +105,10 @@ fun HistorialScreen(
                                     if (expandida) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                                     contentDescription = null
                                 )
+                                // EDITAR
+                                IconButton(onClick = { onEditar(visita.id) }) {
+                                    Icon(Icons.Default.Edit, contentDescription = "Editar")
+                                }
                                 if (puedeEliminar) {
                                     IconButton(onClick = { toDelete = visita }) {
                                         Icon(
@@ -138,6 +152,24 @@ fun HistorialScreen(
                                     }
                                 }
                                 Spacer(Modifier.height(4.dp))
+
+                                // PDF
+                                OutlinedButton(
+                                    onClick = {
+                                        viewModel.generarPdf(visita) { uri ->
+                                            if (uri == null) {
+                                                Toast.makeText(context, "No se pudo generar el PDF", Toast.LENGTH_SHORT).show()
+                                            } else {
+                                                Toast.makeText(context, "PDF guardado en Descargas", Toast.LENGTH_SHORT).show()
+                                                abrirPdf(context, uri)
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(Icons.Default.PictureAsPdf, contentDescription = null)
+                                    Text("  Descargar PDF")
+                                }
                             }
                         }
                     }
@@ -159,5 +191,18 @@ fun HistorialScreen(
             },
             dismissButton = { TextButton(onClick = { toDelete = null }) { Text("Cancelar") } }
         )
+    }
+}
+
+/** Abre el PDF con el visor del teléfono. Si no hay visor, igual queda guardado en Descargas. */
+private fun abrirPdf(context: Context, uri: Uri) {
+    val intent = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(uri, "application/pdf")
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    try {
+        context.startActivity(intent)
+    } catch (e: Exception) {
+        // No es grave: el PDF ya está en Descargas
     }
 }

@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
 import com.example.induztek.repository.models.EquipoDetalle
 import com.example.induztek.repository.models.EquipoPrueba
 import com.example.induztek.repository.models.Visita
@@ -19,7 +20,7 @@ private const val SELECT_RESUMEN =
             "INNER JOIN direcciones d ON d.id = v.direccionId " +
             "INNER JOIN users u ON u.id = v.tecnicoId "
 
-/** Clase abstracta (no interfaz) para poder tener un método @Transaction con cuerpo. */
+/** Clase abstracta (no interfaz) para poder tener métodos @Transaction con cuerpo. */
 @Dao
 abstract class VisitaDao {
 
@@ -29,12 +30,82 @@ abstract class VisitaDao {
     @Insert
     abstract suspend fun insertEquipos(equipos: List<EquipoPrueba>)
 
+    @Update
+    abstract suspend fun updateVisita(visita: Visita)
+
+    @Update
+    abstract suspend fun updateEquipos(equipos: List<EquipoPrueba>)
+
+    @Query("DELETE FROM equipos_prueba WHERE visitaId = :visitaId")
+    abstract suspend fun deleteEquiposDeVisita(visitaId: Int)
+
+    // Borra los equipos que el usuario quitó (los que ya no están en la lista)
+    @Query("DELETE FROM equipos_prueba WHERE visitaId = :visitaId AND id NOT IN (:idsConservar)")
+    abstract suspend fun deleteEquiposExcepto(visitaId: Int, idsConservar: List<Int>)
+
+    // Para guardar el texto legible junto a los ids
+    @Query("SELECT nombre FROM clientes WHERE id = :id")
+    abstract suspend fun nombreCliente(id: Int): String?
+
+    @Query("SELECT texto FROM direcciones WHERE id = :id")
+    abstract suspend fun textoDireccion(id: Int): String?
+
+    @Query("SELECT nombre FROM users WHERE id = :id")
+    abstract suspend fun nombreTecnico(id: Int): String?
+
     /** CREATE: guarda la visita y todos sus equipos en una sola transacción. */
+    /** CREATE: guarda la visita y todos sus equipos en una sola transacción. Devuelve el id nuevo. */
     @Transaction
-    open suspend fun guardarVisita(visita: Visita, equipos: List<EquipoPrueba>) {
-        val visitaId = insertVisita(visita).toInt()
+    open suspend fun guardarVisita(visita: Visita, equipos: List<EquipoPrueba>): Int {
+        val completa = visita.copy(
+            clienteNombre = nombreCliente(visita.clienteId) ?: "",
+            direccionTexto = textoDireccion(visita.direccionId) ?: "",
+            tecnicoNombre = nombreTecnico(visita.tecnicoId) ?: "",
+            fechaTexto = Visita.formatearFecha(visita.fecha)
+        )
+        val visitaId = insertVisita(completa).toInt()
         insertEquipos(equipos.map { it.copy(visitaId = visitaId) })
+        return visitaId
     }
+
+    /** UPDATE: cambia cliente/dirección y actualiza los equipos en su misma fila. */
+    @Transaction
+    open suspend fun actualizarVisita(
+        visitaId: Int, clienteId: Int, direccionId: Int, equipos: List<EquipoPrueba>
+    ) {
+        val actual = getVisita(visitaId) ?: return
+        updateVisita(
+            actual.copy(
+                clienteId = clienteId,
+                direccionId = direccionId,
+                clienteNombre = nombreCliente(clienteId) ?: "",
+                direccionTexto = textoDireccion(direccionId) ?: ""
+            )
+        )
+
+        val existentes = equipos.filter { it.id > 0 }
+        val nuevos = equipos.filter { it.id == 0 }
+
+        // 1) borra los que se quitaron
+        if (existentes.isEmpty()) {
+            deleteEquiposDeVisita(visitaId)
+        } else {
+            deleteEquiposExcepto(visitaId, existentes.map { it.id })
+        }
+        // 2) los que ya existían se modifican en su misma fila (conservan su id)
+        updateEquipos(existentes.map { it.copy(visitaId = visitaId) })
+        // 3) los agregados durante la edición se insertan
+        insertEquipos(nuevos.map { it.copy(visitaId = visitaId) })
+    }
+
+    // Para cargar la visita en el formulario de edición
+    @Query("SELECT * FROM visitas WHERE id = :id")
+    abstract suspend fun getVisita(id: Int): Visita?
+
+    @Query("SELECT * FROM visitas")
+    abstract suspend fun getTodas(): List<Visita>
+    @Query("SELECT * FROM equipos_prueba WHERE visitaId = :visitaId ORDER BY id ASC")
+    abstract suspend fun getEquiposPrueba(visitaId: Int): List<EquipoPrueba>
 
     // READ: historial general (gerente)
     @Query(SELECT_RESUMEN + "ORDER BY v.fecha DESC")

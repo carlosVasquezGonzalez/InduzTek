@@ -20,7 +20,7 @@ import com.example.induztek.repository.models.Visita
         Cliente::class, Direccion::class, TipoEquipo::class, TipoPrueba::class,
         Visita::class, EquipoPrueba::class
     ],
-    version = 2, // v2: Room completo (v1 solo tenía la tabla usuarios)
+    version = 7, // v2: Room completo (v1 solo tenía la tabla usuarios)
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -59,12 +59,12 @@ abstract class AppDatabase : RoomDatabase() {
                 super.onOpen(db)
                 db.execSQL(
                     "INSERT OR IGNORE INTO tipo_usuarios (id, tipo_usuario) VALUES " +
-                            "(1, 'Gerente'), (2, 'Técnico')"
+                        "(1, 'Gerente'), (2, 'Técnico')"
                 )
                 db.execSQL(
                     "INSERT OR IGNORE INTO users (nombre, usuario, password, profileImageUri, tipoUsuarioId) VALUES " +
-                            "('Carlos Gerente', 'gerente', '1234', NULL, 1), " +
-                            "('Juan Técnico', 'tecnico', '1234', NULL, 2)"
+                        "('Carlos Gerente', 'gerente', '1234', NULL, 1), " +
+                        "('Juan Técnico', 'tecnico', '1234', NULL, 2)"
                 )
             }
         }
