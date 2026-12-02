@@ -93,8 +93,8 @@ Librerías: JUnit4, MockK y kotlinx-coroutines-test.
 ## Generar el APK firmado
 1. *Build → Generate Signed App Bundle / APK…* → **APK**.
 2. *Create new…* para crear el keystore (`.jks`), con alias y contraseña.
-3. Elegir la variante (*debug* o *release*) y finalizar.
-4. El APK queda en `app/release/` o `app/debug/` según la variante elegida.
+3. Elegir la variante **debug** y finalizar.
+4. El APK firmado queda en `app/debug/app-debug.apk`.
 
 ## Requisitos cubiertos
 | Requisito | Dónde |
