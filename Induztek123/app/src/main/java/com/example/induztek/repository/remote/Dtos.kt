@@ -59,3 +59,10 @@ data class EquipoPruebaDto(
     val tipoEquipoNombre: String? = null,
     val tipoPruebaNombre: String? = null
 )
+// Cuerpo para crear o modificar un usuario (incluye la contraseña, que el servidor nunca devuelve)
+data class UserRequestDto(
+    val nombre: String,
+    val usuario: String,
+    val password: String,
+    val tipoUsuarioId: Int
+)
