@@ -1,65 +1,121 @@
-# Induztek 2.2
+# Induztek
 
 App Android (Kotlin + Jetpack Compose) para registrar **visitas técnicas con pruebas a equipos**.
-Reorganizada con la misma arquitectura y los mismos módulos que la Sumativa 2:
-**MVVM**, **Room (SQLite)**, **corrutinas**, **CameraX**, **Navigation** con menú lateral y **3 animaciones**.
+Funciona con una base local (**Room**) y se conecta a un **backend Spring Boot + MySQL** mediante **Retrofit**.
 
-## Abrir y ejecutar
-1. Android Studio → *Open* → carpeta `Induztek2_2` y esperar el *Gradle Sync*.
-2. Ejecutar en un dispositivo/emulador con cámara.
-3. Usuarios de prueba (se crean al instalar vía `RoomDatabase.Callback`):
-   - **gerente / 1234** → ve todo el menú (administración + visitas).
-   - **tecnico / 1234** → solo ingresa servicios, ve su historial y usa la cámara.
+**Arquitectura:** MVVM · **Persistencia local:** Room (SQLite) · **Red:** Retrofit + Gson + OkHttp · **Otros:** corrutinas, CameraX, Navigation con menú lateral y 3 animaciones.
 
-## Estructura (MVVM, igual a la Sumativa 2)
+## Cómo ejecutar
+
+### 1. Backend (Spring Boot + MySQL)
+1. Levantar MySQL y la base de datos del proyecto.
+2. Ejecutar el proyecto Spring Boot (puerto **8080**).
+
+### 2. App Android
+1. Android Studio → *Open* → carpeta del proyecto y esperar el *Gradle Sync*.
+2. Iniciar un emulador (con cámara) y conectar el puerto del backend:
+   ```
+   adb reverse tcp:8080 tcp:8080
+   ```
+   La app usa `http://localhost:8080/` como `BASE_URL`. Hay que repetir este comando cada vez que se reinicia el emulador;
+   si no, al guardar un usuario aparece *"Sin conexión con el servidor"*.
+3. Ejecutar la app.
+
+### Usuarios de prueba (se crean al instalar vía `RoomDatabase.Callback`)
+| Usuario | Clave | Acceso |
+|---|---|---|
+| `gerente` | `1234` | Todo el menú (administración + visitas) |
+| `tecnico` | `1234` | Ingresar servicios, ver su historial y usar la cámara |
+
+## Retrofit (conexión con el backend)
+- **Manifest:** permiso `INTERNET` y `usesCleartextTraffic` (HTTP sin SSL en desarrollo).
+- **Dependencias** (`app/build.gradle.kts`): `retrofit`, `converter-gson` y `logging-interceptor`.
+- **Modelos (DTO):** `repository/remote/Dtos.kt` — las plantillas JSON que viajan entre la app y el servidor.
+- **ApiService:** `repository/remote/ApiService.kt` — interfaz con los endpoints (`@GET`, `@POST`, `@PUT`, `@DELETE`).
+- **RetrofitClient:** `repository/remote/RetrofitClient.kt` — `object` con `BASE_URL`, cliente OkHttp con logging y la instancia `api` (`by lazy`).
+- **Repositorios:** `UserRepository`, `ClienteRepository`, `DireccionRepository`, `TipoEquipoRepository`, `TipoPruebaRepository`, `VisitaRepository`, `AuthRepository`.
+
+### Cómo se guarda un dato
+1. **Room es la fuente de verdad:** el dato se guarda primero en la base local.
+2. Luego se envía al servidor en segundo plano (`viewModelScope.launch` + `Dispatchers.IO`).
+3. `RemoteIds` (SharedPreferences) relaciona el id local con el id del servidor.
+4. Los **usuarios** se guardan primero en el servidor (login y validación de usuario único).
+5. La sincronización sigue este orden: usuarios → clientes → tipos → direcciones → visitas.
+
+### Endpoints usados
+| Recurso | Ruta base |
+|---|---|
+| Login | `POST api/users/login` |
+| Usuarios | `api/users` |
+| Clientes | `api/clientes` |
+| Tipos de equipo | `api/tipos-equipo` |
+| Tipos de prueba | `api/tipos-prueba` |
+| Direcciones | `api/direcciones` |
+| Visitas | `api/visitas` |
+| Equipos de prueba | `api/equipos-prueba` |
+
+(Cada recurso tiene `GET`, `POST`, `PUT /{id}` y `DELETE /{id}`.)
+
+## Estructura
 ```
 app/src/main/java/com/example/induztek/
 ├── MainActivity.kt
 ├── repository/                    (Model)
 │   ├── data/    AppDatabase.kt, UserDao, TipoUsuarioDao, ClienteDao, DireccionDao,
 │   │            TipoEquipoDao, TipoPruebaDao, VisitaDao                       (Room)
-│   └── models/  User, TipoUsuario, Cliente, Direccion, TipoEquipo, TipoPrueba,
-│                Visita (+ EquipoPrueba)                                       (Entidades)
+│   ├── models/  User, TipoUsuario, Cliente, Direccion, TipoEquipo, TipoPrueba,
+│   │            Visita (+ EquipoPrueba)                                       (Entidades)
+│   ├── remote/  ApiService, RetrofitClient, Dtos                              (Retrofit)
+│   └── *Repository.kt, RemoteIds.kt                                           (Room + API)
 ├── viewmodels/  LoginViewModel, UserViewModel, TipoUsuarioViewModel, ClienteViewModel,
-│                TipoEquipoViewModel, TipoPruebaViewModel, DireccionViewModel, VisitaViewModel, Validaciones
+│                TipoEquipoViewModel, TipoPruebaViewModel, DireccionViewModel,
+│                VisitaViewModel, GithubViewModel, Validaciones
 ├── navegations/ AppNavigation.kt (Routes, menú lateral por rol, NavHost)
 └── view/
     ├── theme/   Theme.kt, Color.kt, Type.kt
-    ├── utils/   CameraCapture, PhotoBox, SelectorDesplegable, Animations (las 3 animaciones)
+    ├── utils/   CameraCapture, PhotoBox, SelectorDesplegable, Animations
     └── ui/      LoginScreen, HomeScreen, NuevaVisitaScreen, HistorialScreen,
-                 ClienteScreen, TipoEquipoScreen, TipoPruebaScreen,
-                 DireccionScreen, UserListScreen, UserFormScreen, TipoUsuarioScreen, CameraScreen
+                 ClienteScreen, TipoEquipoScreen, TipoPruebaScreen, DireccionScreen,
+                 UserListScreen, UserFormScreen, TipoUsuarioScreen, CameraScreen
 ```
 
-## Equivalencias con la Sumativa 2
-| Sumativa 2 | Induztek 2.2 |
+## Pruebas unitarias
+Ubicación: `app/src/test/java/com/example/induztek/`
+
+| Archivo | Qué prueba |
 |---|---|
-| `Product` (CRUD + foto) | `Visita` + `EquipoPrueba` (se crea con varios equipos, cada uno con foto) |
-| `User` con email | `User` con `usuario` único (login como en Induztek) |
-| `TipoUsuario` (FK en User) | `TipoUsuario` Gerente / Técnico (FK en User) |
-| — | `Cliente`, `Direccion` (FK a cliente), `TipoEquipo`, `TipoPrueba` (catálogos que ya tenía Induztek, ahora en Room) |
-| Menú: Productos, Usuarios, Tipos, Cámara | Menú según rol (gerente / técnico) |
+| `ValidacionesTest` | `Validaciones.esSoloLetras`: acepta nombres válidos (tildes, ñ) y rechaza vacío, números, espacios dobles o al inicio y guiones |
+| `ClienteTest` | El modelo `Cliente`: parte con `id = 0` y `MAX_LARGO` es 50 |
+
+Para ejecutarlas: clic derecho en la carpeta `test` → *Run Tests*.
+Librerías: JUnit4, MockK y kotlinx-coroutines-test.
+
+## Generar el APK firmado
+1. *Build → Generate Signed App Bundle / APK…* → **APK**.
+2. *Create new…* para crear el keystore (`.jks`), con alias y contraseña.
+3. Elegir la variante (*debug* o *release*) y finalizar.
+4. El APK queda en `app/release/` o `app/debug/` según la variante elegida.
 
 ## Requisitos cubiertos
 | Requisito | Dónde |
 |---|---|
-| CRUD catálogos (crear, listar, editar, eliminar, nombre único) | `ClienteScreen`, `TipoEquipoScreen`, `TipoPruebaScreen` + sus ViewModels y DAOs |
-| CRUD Direcciones (FK a cliente) | `DireccionScreen`, `DireccionViewModel`, `DireccionDao` |
-| CRUD Usuarios + usuario único + foto de perfil | `UserDao`, `UserViewModel`, `UserListScreen`, `UserFormScreen` |
+| Consumo de API REST | `ApiService`, `RetrofitClient`, `Dtos` y repositorios |
+| CRUD de catálogos (nombre único) | `ClienteScreen`, `TipoEquipoScreen`, `TipoPruebaScreen` + ViewModels, DAOs y repositorios |
+| CRUD de direcciones (FK a cliente) | `DireccionScreen`, `DireccionViewModel`, `DireccionDao` |
+| CRUD de usuarios + usuario único + foto de perfil | `UserListScreen`, `UserFormScreen`, `UserViewModel`, `UserRepository` |
 | Tipos de usuario (FK en User) | `TipoUsuarioScreen`, `TipoUsuarioViewModel` |
-| Visitas: crear (transacción visita + equipos), listar con JOIN, eliminar | `VisitaDao`, `VisitaViewModel`, `NuevaVisitaScreen`, `HistorialScreen` |
-| Login contra Room | `UserDao.login`, `LoginViewModel`, `LoginScreen` |
-| Corrutinas | DAOs `suspend` + `Flow`; `viewModelScope.launch(Dispatchers.IO)`, `withContext`, `produceState`, `LaunchedEffect` |
-| CameraX | `CameraCapture.kt`; usado en la foto de cada equipo, foto de perfil y pantalla Cámara |
-| Menú y navegación | `ModalNavigationDrawer` + `TopAppBar` + `NavHost` con argumentos (`user_form?id=`) |
-| Animación 1 | `AnimacionEntradaFormulario` (fade + slide) en `NuevaVisitaScreen` y `UserFormScreen` |
-| Animación 2 | `Modifier.pulsoYRotacion()` en el logo del Login |
-| Animación 3 | `navEnterTransition`… en el `NavHost` |
-| Permisos | `AndroidManifest.xml`: `CAMERA` + permiso en tiempo de ejecución en `CameraCapture` |
+| Visitas: crear (visita + equipos), listar con JOIN, eliminar | `VisitaDao`, `VisitaViewModel`, `NuevaVisitaScreen`, `HistorialScreen` |
+| Login | `AuthRepository`, `LoginViewModel`, `LoginScreen` |
+| Corrutinas | DAOs `suspend` + `Flow`; `viewModelScope.launch(Dispatchers.IO)`, `withContext`, `LaunchedEffect` |
+| CameraX | `CameraCapture.kt`: foto de cada equipo, foto de perfil y pantalla Cámara |
+| Menú y navegación | `ModalNavigationDrawer` + `TopAppBar` + `NavHost` con argumentos |
+| Animaciones | `AnimacionEntradaFormulario`, `pulsoYRotacion()` en el logo y transiciones del `NavHost` |
+| Pruebas unitarias | `ValidacionesTest`, `ClienteTest` |
+| Permisos | `AndroidManifest.xml`: `INTERNET` y `CAMERA` (con permiso en tiempo de ejecución) |
 
 ## Notas
 - Las fotos se guardan en almacenamiento interno privado: `files/fotos/{equipos|usuarios|camara}/img_<timestamp>.jpg`
   y se excluyen del respaldo (`res/xml/backup_rules.xml`, `res/xml/data_extraction_rules.xml`).
-- BD versión 2 con `fallbackToDestructiveMigration()` (la v1 de Induztek solo tenía la tabla `usuarios`).
-- Los catálogos (clientes, direcciones, tipos) parten vacíos: el gerente los registra antes de que el técnico ingrese servicios.
+- BD Room versión 7 con `fallbackToDestructiveMigration()`.
+- Los catálogos parten vacíos: el gerente los registra antes de que el técnico ingrese servicios.
 - Contraseñas en texto plano: solo con fines académicos.
