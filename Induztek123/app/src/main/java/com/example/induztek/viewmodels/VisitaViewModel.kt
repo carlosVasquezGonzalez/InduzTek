@@ -4,6 +4,7 @@ import com.example.induztek.repository.ClienteRepository
 import com.example.induztek.repository.DireccionRepository
 import com.example.induztek.repository.TipoEquipoRepository
 import com.example.induztek.repository.TipoPruebaRepository
+import com.example.induztek.repository.TipoUsuarioRepository
 import com.example.induztek.repository.UserRepository
 import com.example.induztek.repository.VisitaRepository
 import com.example.induztek.repository.remote.RetrofitClient
@@ -86,6 +87,7 @@ class VisitaViewModel(application: Application) : AndroidViewModel(application) 
     init {
         // Orden: primero lo que las visitas necesitan (clientes, tipos, direcciones) y al final las visitas
         viewModelScope.launch(Dispatchers.IO) {
+            TipoUsuarioRepository(application, db.tipoUsuarioDao(), RetrofitClient.api).sincronizar()
             UserRepository(db.userDao(), RetrofitClient.api).sincronizar()
             ClienteRepository(application, db.clienteDao(), RetrofitClient.api).sincronizar()
             TipoEquipoRepository(application, db.tipoEquipoDao(), RetrofitClient.api).sincronizar()
