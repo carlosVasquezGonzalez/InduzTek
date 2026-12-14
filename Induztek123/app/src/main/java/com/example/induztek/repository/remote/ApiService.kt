@@ -27,6 +27,19 @@ interface ApiService {
     @DELETE("api/clientes/{id}")
     suspend fun eliminarCliente(@Path("id") id: Int): Response<Unit>
 
+    // TIPOS DE USUARIO
+    @GET("api/tipo-usuarios")
+    suspend fun getTiposUsuario(): Response<List<TipoUsuarioDto>>
+
+    @POST("api/tipo-usuarios")
+    suspend fun crearTipoUsuario(@Body item: TipoUsuarioDto): Response<TipoUsuarioDto>
+
+    @PUT("api/tipo-usuarios/{id}")
+    suspend fun actualizarTipoUsuario(@Path("id") id: Int, @Body item: TipoUsuarioDto): Response<TipoUsuarioDto>
+
+    @DELETE("api/tipo-usuarios/{id}")
+    suspend fun eliminarTipoUsuario(@Path("id") id: Int): Response<Unit>
+
     // TIPOS DE EQUIPO
     @GET("api/tipos-equipo")
     suspend fun getTiposEquipo(): Response<List<TipoEquipoDto>>
