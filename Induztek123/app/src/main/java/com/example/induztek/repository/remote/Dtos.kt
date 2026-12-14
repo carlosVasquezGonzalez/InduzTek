@@ -30,6 +30,11 @@ data class TipoPruebaDto(
     val nombre: String
 )
 
+data class TipoUsuarioDto(
+    val id: Int? = null,
+    val tipoUsuario: String
+)
+
 // ---------------- Direcciones ----------------
 data class DireccionDto(
     val id: Int? = null,
