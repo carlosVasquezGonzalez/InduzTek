@@ -4,8 +4,10 @@ import android.app.Application
 import android.database.sqlite.SQLiteConstraintException
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.induztek.repository.TipoUsuarioRepository
 import com.example.induztek.repository.data.AppDatabase
 import com.example.induztek.repository.models.TipoUsuario
+import com.example.induztek.repository.remote.RetrofitClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -17,15 +19,24 @@ import kotlinx.coroutines.withContext
 
 class TipoUsuarioViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val dao = AppDatabase.getDatabase(application).tipoUsuarioDao()
+    private val repo = TipoUsuarioRepository(
+        context = application,
+        dao = AppDatabase.getDatabase(application).tipoUsuarioDao(),
+        api = RetrofitClient.api
+    )
 
-    val tipos: StateFlow<List<TipoUsuario>> = dao.getAll()
+    val tipos: StateFlow<List<TipoUsuario>> = repo.getAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
 
     fun clearMessage() { _message.value = null }
+
+    init {
+        // Al abrir la pantalla: sube lo pendiente y baja lo nuevo del servidor
+        viewModelScope.launch(Dispatchers.IO) { repo.sincronizar() }
+    }
 
     /** CREATE (id = 0) o UPDATE (id > 0). */
     fun save(id: Int, nombre: String, onSuccess: () -> Unit = {}) {
@@ -41,8 +52,7 @@ class TipoUsuarioViewModel(application: Application) : AndroidViewModel(applicat
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    val tipo = TipoUsuario(id = id, tipoUsuario = valor)
-                    if (id == 0) dao.insert(tipo) else dao.update(tipo)
+                    if (id == 0) repo.crear(valor) else repo.actualizar(TipoUsuario(id = id, tipoUsuario = valor))
                 }
                 _message.value = null
                 onSuccess()
@@ -56,7 +66,7 @@ class TipoUsuarioViewModel(application: Application) : AndroidViewModel(applicat
     fun delete(tipo: TipoUsuario) {
         viewModelScope.launch {
             try {
-                withContext(Dispatchers.IO) { dao.delete(tipo) }
+                withContext(Dispatchers.IO) { repo.eliminar(tipo) }
             } catch (e: SQLiteConstraintException) {
                 _message.value = "No se puede eliminar \"${tipo.tipoUsuario}\": hay usuarios con ese tipo"
             }
