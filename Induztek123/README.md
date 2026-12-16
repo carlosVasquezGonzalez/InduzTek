@@ -18,6 +18,9 @@ Funciona con una base local (**Room**) y se conecta a un **backend Spring Boot +
    - Si el backend no responde, al guardar un usuario aparece *"Sin conexión con el servidor"*.
 3. Ejecutar la app.
 
+### Nota sobre `10.0.2.2`
+Se pidió que la app usara `http://10.0.2.2:8080/`. Lo intentamos muchas veces, pero en nuestro emulador la conexión terminaba en *timeout* (`SocketTimeoutException`) aunque el backend respondía bien en `localhost:8080`; ni siquiera Chrome dentro del emulador cargaba `http://10.0.2.2:8080`. No logramos resolverlo, por eso la app usa `http://localhost:8080/` junto con `adb reverse tcp:8080 tcp:8080`. Con esa configuración sí comprobamos que la app se conecta al backend (guarda y sincroniza datos).
+
 ### Usuarios de prueba (se crean al instalar vía `RoomDatabase.Callback`)
 | Usuario | Clave | Acceso |
 |---|---|---|
