@@ -13,15 +13,12 @@ Funciona con una base local (**Room**) y se conecta a un **backend Spring Boot +
 
 ### 2. App Android
 1. Android Studio → *Open* → carpeta del proyecto y esperar el *Gradle Sync*.
-2. Iniciar un emulador (con cámara) y conectar el puerto del backend:
-   ```
-   adb reverse tcp:8080 tcp:8080
-   ```
-   La app usa `http://localhost:8080/` como `BASE_URL`. Hay que repetir este comando cada vez que se reinicia el emulador;
-   si no, al guardar un usuario aparece *"Sin conexión con el servidor"*.
-   - **Teléfono físico (USB):** se usa el mismo comando `adb reverse`.
-   - **Emulador sin `adb reverse`:** cambiar `BASE_URL` en `RetrofitClient.kt` a `http://10.0.2.2:8080/`
-     (`10.0.2.2` es la dirección del computador anfitrión vista desde el emulador).
+2. Iniciar un emulador (con cámara). La app usa `http://10.0.2.2:8080/` como `BASE_URL`:
+   `10.0.2.2` es la dirección del computador anfitrión vista desde el emulador, así que **no hace falta ningún comando extra**
+   (solo tener el backend corriendo en el puerto 8080).
+   - **Teléfono físico (USB):** `10.0.2.2` no existe en un teléfono. Cambiar `BASE_URL` en `RetrofitClient.kt` a
+     `http://localhost:8080/` y ejecutar `adb reverse tcp:8080 tcp:8080` (repetirlo cada vez que se reconecta el teléfono).
+   - Si el backend no responde, al guardar un usuario aparece *"Sin conexión con el servidor"*.
 3. Ejecutar la app.
 
 ### Usuarios de prueba (se crean al instalar vía `RoomDatabase.Callback`)
