@@ -19,6 +19,9 @@ Funciona con una base local (**Room**) y se conecta a un **backend Spring Boot +
    ```
    La app usa `http://localhost:8080/` como `BASE_URL`. Hay que repetir este comando cada vez que se reinicia el emulador;
    si no, al guardar un usuario aparece *"Sin conexión con el servidor"*.
+   - **Teléfono físico (USB):** se usa el mismo comando `adb reverse`.
+   - **Emulador sin `adb reverse`:** cambiar `BASE_URL` en `RetrofitClient.kt` a `http://10.0.2.2:8080/`
+     (`10.0.2.2` es la dirección del computador anfitrión vista desde el emulador).
 3. Ejecutar la app.
 
 ### Usuarios de prueba (se crean al instalar vía `RoomDatabase.Callback`)
@@ -32,8 +35,8 @@ Funciona con una base local (**Room**) y se conecta a un **backend Spring Boot +
 - **Dependencias** (`app/build.gradle.kts`): `retrofit`, `converter-gson` y `logging-interceptor`.
 - **Modelos (DTO):** `repository/remote/Dtos.kt` — las plantillas JSON que viajan entre la app y el servidor.
 - **ApiService:** `repository/remote/ApiService.kt` — interfaz con los endpoints (`@GET`, `@POST`, `@PUT`, `@DELETE`).
-- **RetrofitClient:** `repository/remote/RetrofitClient.kt` — `object` con `BASE_URL`, cliente OkHttp con logging y la instancia `api` (`by lazy`).
-- **Repositorios:** `UserRepository`, `ClienteRepository`, `DireccionRepository`, `TipoEquipoRepository`, `TipoPruebaRepository`, `VisitaRepository`, `AuthRepository`.
+- **RetrofitClient:** `repository/remote/RetrofitClient.kt` — `object` con `BASE_URL` y la instancia `api` (`by lazy`).
+- **Repositorios:** `UserRepository`, `ClienteRepository`, `DireccionRepository`, `TipoEquipoRepository`, `TipoPruebaRepository`, `TipoUsuarioRepository`, `VisitaRepository`, `AuthRepository`.
 
 ### Cómo se guarda un dato
 1. **Room es la fuente de verdad:** el dato se guarda primero en la base local.
@@ -86,15 +89,23 @@ Ubicación: `app/src/test/java/com/example/induztek/`
 |---|---|
 | `ValidacionesTest` | `Validaciones.esSoloLetras`: acepta nombres válidos (tildes, ñ) y rechaza vacío, números, espacios dobles o al inicio y guiones |
 | `ClienteTest` | El modelo `Cliente`: parte con `id = 0` y `MAX_LARGO` es 50 |
+| `ClienteRepositoryTest` | `ClienteRepository` con Room y API simulados (MockK): crear, editar (PUT y 404), eliminar, 409, sincronizar y fallos sin internet |
+| `TipoUsuarioRepositoryTest` | `TipoUsuarioRepository`: crear, 409, eliminar y fallo sin internet |
 
 Para ejecutarlas: clic derecho en la carpeta `test` → *Run Tests*.
 Librerías: JUnit4, MockK y kotlinx-coroutines-test.
 
+## Planificación (Trello)
+Tablero del proyecto, con las tareas repartidas entre Andrés Salgado (app) y Carlos Vázquez (backend):
+https://trello.com/b/iYn9yIsA/induztek-dsy1105
+
+Repositorios: app en este repositorio y backend en https://github.com/carlosVasquezGonzalez/induztek-api
+
 ## Generar el APK firmado
 1. *Build → Generate Signed App Bundle / APK…* → **APK**.
 2. *Create new…* para crear el keystore (`.jks`), con alias y contraseña.
-3. Elegir la variante **debug** y finalizar.
-4. El APK firmado queda en `app/debug/app-debug.apk`.
+3. Elegir la variante **release** y finalizar.
+4. El APK firmado queda en `app/release/` (en la entrega se llama `Induztek_app.apk`).
 
 ## Requisitos cubiertos
 | Requisito | Dónde |
@@ -110,7 +121,7 @@ Librerías: JUnit4, MockK y kotlinx-coroutines-test.
 | CameraX | `CameraCapture.kt`: foto de cada equipo, foto de perfil y pantalla Cámara |
 | Menú y navegación | `ModalNavigationDrawer` + `TopAppBar` + `NavHost` con argumentos |
 | Animaciones | `AnimacionEntradaFormulario`, `pulsoYRotacion()` en el logo y transiciones del `NavHost` |
-| Pruebas unitarias | `ValidacionesTest`, `ClienteTest` |
+| Pruebas unitarias | `ValidacionesTest`, `ClienteTest`, `ClienteRepositoryTest`, `TipoUsuarioRepositoryTest` |
 | Permisos | `AndroidManifest.xml`: `INTERNET` y `CAMERA` (con permiso en tiempo de ejecución) |
 
 ## Notas
