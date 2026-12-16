@@ -16,8 +16,6 @@ Funciona con una base local (**Room**) y se conecta a un **backend Spring Boot +
 2. Iniciar un emulador (con cámara). La app usa `http://10.0.2.2:8080/` como `BASE_URL`:
    `10.0.2.2` es la dirección del computador anfitrión vista desde el emulador, así que **no hace falta ningún comando extra**
    (solo tener el backend corriendo en el puerto 8080).
-   - **Teléfono físico (USB):** `10.0.2.2` no existe en un teléfono. Cambiar `BASE_URL` en `RetrofitClient.kt` a
-     `http://localhost:8080/` y ejecutar `adb reverse tcp:8080 tcp:8080` (repetirlo cada vez que se reconecta el teléfono).
    - Si el backend no responde, al guardar un usuario aparece *"Sin conexión con el servidor"*.
 3. Ejecutar la app.
 
