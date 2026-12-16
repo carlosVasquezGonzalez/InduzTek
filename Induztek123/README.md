@@ -14,6 +14,7 @@ Funciona con una base local (**Room**) y se conecta a un **backend Spring Boot +
 ### 2. App Android
 1. Android Studio → *Open* → carpeta del proyecto y esperar el *Gradle Sync*.
 2. Iniciar un emulador (con cámara) con el backend corriendo en el puerto 8080.
+   - Conectar el emulador con el backend: `adb reverse tcp:8080 tcp:8080` (la app usa `http://localhost:8080/`).
    - Si el backend no responde, al guardar un usuario aparece *"Sin conexión con el servidor"*.
 3. Ejecutar la app.
 
